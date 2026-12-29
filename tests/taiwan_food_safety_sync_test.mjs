@@ -1047,7 +1047,7 @@ test('shared workflow and immutable dependency closure remain byte-exact to appr
   const bindings = new Map([
     ['.github/workflows/sync-projects.yml', ['a43d267bf904ccf0669f7509c77ef5e31116c726', 'b6e10f95b9275129204f668cd5af2f94a7d68492aa638feb31860c3a4a650bc6']],
     ['scripts/project-revisions.mjs', ['9ae46756209ef870e1b70ed5d9b2ccee18f846c3', '44d683039dc961117417fad4dec293cd545769eca064bc79bd16c4d7072b1513']],
-    ['scripts/sync-projects.sh', ['d989659b28e0c322673ffb2d4c2471271d183489', '2ff6cafd8359cc4057e67d9497fd32eccba608d72311580950578a44d8efa6bb']],
+    ['scripts/sync-projects.sh', ['f1f15eab7cc3aa0bdc70cfae41ad36edaf7ce8af', '4ebc733c95fcb94a5eacdbfab9fcd067b401667a238003b80ba5bf622f22598c']],
     ['tests/project_revisions_test.mjs', ['a33f799d058e560cd45fca43b5a149083b853151', '7aaa4b62598d8c090a6a1719a2640f9b20a98ac4d374f162063b4f9de148d84f']],
   ]);
   for (const [path, [blob, digest]] of bindings) {
@@ -1056,9 +1056,9 @@ test('shared workflow and immutable dependency closure remain byte-exact to appr
     assert.equal(sha256(bytes), digest, `${path} byte drift`);
   }
   const blobBindings = new Map([
-    ['config/project-sources.json', 'c01cf139bbe0522e2d18e366a2c729c0523a4e3e'],
+    ['config/project-sources.json', '51fcc3be9bcf76e6188710d35bc8aa3cdba9ecef'],
     ['package.json', '33858308643261e6b9aeb7bd7e92d6e9f9f2cf60'],
-    ['tests/aidata_route_test.mjs', '223d3d93cdb1ec398345aa764932ba7c833c540e'],
+    ['tests/aidata_route_test.mjs', '9bc89a7912668f7e7f12998f0f5056cebb418d74'],
   ]);
   for (const [path, blob] of blobBindings) {
     assert.equal(git(repositoryRoot, ['hash-object', path]), blob, `${path} blob drift`);

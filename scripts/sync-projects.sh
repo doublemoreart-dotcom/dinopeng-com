@@ -85,18 +85,6 @@ sync_sporttech() {
   rsync -a --delete "$source/assets/" "$portal_root/sporttech/assets/"
 }
 
-sync_48directory() {
-  local source
-  source="$(source_root 48DIRECTORY)"
-  require_file "$source/index.html"
-  require_file "$source/favicon.svg"
-  require_file "$source/assets/klp48-members/devi.jpg"
-  mkdir -p "$portal_root/48DIRECTORY/assets"
-  cp "$source/index.html" "$portal_root/48DIRECTORY/index.html"
-  cp "$source/favicon.svg" "$portal_root/48DIRECTORY/favicon.svg"
-  rsync -a --delete "$source/assets/" "$portal_root/48DIRECTORY/assets/"
-}
-
 sync_small_parties() {
   local source
   source="$(source_root small-parties)"
@@ -173,7 +161,6 @@ for project in "${projects[@]}"; do
     aidata) sync_aidata ;;
     tptrees) sync_tptrees ;;
     sporttech) sync_sporttech ;;
-    48DIRECTORY) sync_48directory ;;
     small-parties) sync_small_parties ;;
     taiwan-food-safety) sync_taiwan_food_safety ;;
     mae) sync_mae ;;
