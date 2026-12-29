@@ -6,6 +6,7 @@ import {
   compareStates,
   createState,
   formatSummary,
+  resolveRevisions,
   selectSources,
   validateConfig,
 } from '../scripts/project-revisions.mjs';
@@ -68,6 +69,37 @@ test('summary exposes every revision and whether an update is needed', () => {
   assert.match(summary, /Project source revisions/);
   assert.match(summary, /\| aidata \| `main` \| `1111111` \| Update \|/);
   assert.match(summary, /\| sporttech \| `gh-pages` \| `2222222` \| Update \|/);
+});
+
+test('an unavailable source keeps its published revision without blocking others', () => {
+  const previous = createState(config, revisions);
+  const updated = '3333333333333333333333333333333333333333';
+  const resolved = resolveRevisions(config, previous, {
+    aidata: { sha: updated },
+    sporttech: { error: 'Repository not found.' },
+  });
+  assert.deepEqual(resolved.revisions, { aidata: updated, sporttech: revisions.sporttech });
+  assert.deepEqual(resolved.unavailable, [{ id: 'sporttech', reason: 'Repository not found.' }]);
+
+  const current = createState(config, resolved.revisions);
+  const changes = compareStates(previous, current);
+  assert.deepEqual(changes.map(change => change.id), ['aidata']);
+  const summary = formatSummary(config, current, changes, false, resolved.unavailable);
+  assert.match(summary, /\| aidata \| `main` \| `3333333` \| Update \|/);
+  assert.match(summary, /\| sporttech \| `gh-pages` \| `2222222` \| Skipped \(source unavailable\) \|/);
+});
+
+test('unavailable sources still fail when nothing can be kept or read', () => {
+  const previous = createState(config, revisions);
+  const failed = { error: 'Repository not found.' };
+  assert.throws(
+    () => resolveRevisions(config, { version: 1, sources: {} }, { aidata: { sha: revisions.aidata }, sporttech: failed }),
+    /no published revision to keep/,
+  );
+  assert.throws(
+    () => resolveRevisions(config, previous, { aidata: failed, sporttech: failed }),
+    /Unable to read any project source/,
+  );
 });
 
 test('sync workflow skips expensive work when revisions are current', async () => {
