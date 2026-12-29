@@ -55,6 +55,37 @@ export function compareStates(previous, current) {
   });
 }
 
+// A source that cannot be read keeps its last published revision, so one
+// inaccessible repository does not stop the other projects from syncing.
+export function resolveRevisions(config, previous, results) {
+  const revisions = {};
+  const unavailable = [];
+  for (const source of config.sources) {
+    const result = results[source.id];
+    if (result?.sha) {
+      revisions[source.id] = result.sha;
+      continue;
+    }
+
+    const reason = result?.error ?? 'unknown error';
+    const published = previous?.sources?.[source.id];
+    if (
+      published?.repository !== source.repository
+      || published?.ref !== source.ref
+      || !SHA_PATTERN.test(published?.sha ?? '')
+    ) {
+      throw new Error(`Cannot read ${source.id} and it has no published revision to keep: ${reason}`);
+    }
+    revisions[source.id] = published.sha;
+    unavailable.push({ id: source.id, reason });
+  }
+
+  if (unavailable.length === config.sources.length) {
+    throw new Error(`Unable to read any project source: ${unavailable[0].reason}`);
+  }
+  return { revisions, unavailable };
+}
+
 export function selectSources(config, selection) {
   const validated = validateConfig(config);
   if (selection === undefined) return validated.sources;
@@ -73,19 +104,23 @@ export function selectSources(config, selection) {
   });
 }
 
-export function formatSummary(config, current, changes, forced = false) {
+export function formatSummary(config, current, changes, forced = false, unavailable = []) {
   const changedIds = new Set(changes.map(change => change.id));
+  const unavailableIds = new Set(unavailable.map(source => source.id));
   const lines = [
     '## Project source revisions',
     '',
-    forced ? '> Forced sync requested.' : changes.length ? '> Source changes detected.' : '> All published snapshots are current.',
+    forced ? '> Forced sync requested.' : changes.length ? '> Source changes detected.' : '> No source changes detected.',
     '',
     '| Project | Ref | Revision | Result |',
     '| --- | --- | --- | --- |',
   ];
 
   for (const source of config.sources) {
-    lines.push(`| ${source.id} | \`${source.ref}\` | \`${current.sources[source.id].sha.slice(0, 7)}\` | ${changedIds.has(source.id) ? 'Update' : 'Current'} |`);
+    const result = unavailableIds.has(source.id)
+      ? 'Skipped (source unavailable)'
+      : changedIds.has(source.id) ? 'Update' : 'Current';
+    lines.push(`| ${source.id} | \`${source.ref}\` | \`${current.sources[source.id].sha.slice(0, 7)}\` | ${result} |`);
   }
   return `${lines.join('\n')}\n`;
 }
@@ -131,21 +166,36 @@ async function collectRevisions(config, resolver) {
   return Object.fromEntries(entries);
 }
 
+async function readRemoteRevisions(config) {
+  const entries = await Promise.all(config.sources.map(async source => {
+    try {
+      return [source.id, { sha: await remoteRevision(source) }];
+    } catch (error) {
+      return [source.id, { error: error.message.trim().replace(/\s+/g, ' ') }];
+    }
+  }));
+  return Object.fromEntries(entries);
+}
+
 async function check(configPath, statePath) {
   const config = validateConfig(await readJson(configPath));
   const previous = await readJson(statePath, { version: 1, sources: {} });
-  const revisions = await collectRevisions(config, remoteRevision);
+  const { revisions, unavailable } = resolveRevisions(config, previous, await readRemoteRevisions(config));
   const current = createState(config, revisions);
   const changes = compareStates(previous, current);
   const forced = /^(1|true|yes)$/i.test(process.env.FORCE_SYNC ?? '');
   const shouldSync = forced || changes.length > 0;
+  const unavailableIds = new Set(unavailable.map(source => source.id));
   const changedProjects = forced
-    ? config.sources.map(source => source.id)
+    ? config.sources.map(source => source.id).filter(id => !unavailableIds.has(id))
     : changes.map(change => change.id);
 
   await writeOutput('changed', String(shouldSync));
   await writeOutput('changed_projects', changedProjects.join(','));
-  await writeSummary(formatSummary(config, current, changes, forced));
+  await writeSummary(formatSummary(config, current, changes, forced, unavailable));
+  for (const { id, reason } of unavailable) {
+    console.log(`::warning title=Skipped ${id}::Source unavailable; keeping the published snapshot. ${reason}`);
+  }
   console.log(shouldSync ? `Sync required: ${forced ? 'forced' : changes.map(change => change.id).join(', ')}` : 'No source changes detected.');
 }
 

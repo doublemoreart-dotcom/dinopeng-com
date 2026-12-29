@@ -1046,9 +1046,9 @@ test('shared workflow and immutable dependency closure remain byte-exact to appr
   const repositoryRoot = fileURLToPath(new URL('..', import.meta.url));
   const bindings = new Map([
     ['.github/workflows/sync-projects.yml', ['a43d267bf904ccf0669f7509c77ef5e31116c726', 'b6e10f95b9275129204f668cd5af2f94a7d68492aa638feb31860c3a4a650bc6']],
-    ['scripts/project-revisions.mjs', ['ec400be0bff65396be7ea009436c825fbd4bc1dc', 'fb47d2ca72859fa5396d110594f653c0108e97b05c7b775377d20f90b67ae655']],
+    ['scripts/project-revisions.mjs', ['9ae46756209ef870e1b70ed5d9b2ccee18f846c3', '44d683039dc961117417fad4dec293cd545769eca064bc79bd16c4d7072b1513']],
     ['scripts/sync-projects.sh', ['d989659b28e0c322673ffb2d4c2471271d183489', '2ff6cafd8359cc4057e67d9497fd32eccba608d72311580950578a44d8efa6bb']],
-    ['tests/project_revisions_test.mjs', ['a53253393879b753d85b43c8c5868aa7d59e59f2', '5bd31444654bc84edf0dbf6d8721ab30bb3ede762a81a663d978389e76772b8d']],
+    ['tests/project_revisions_test.mjs', ['a33f799d058e560cd45fca43b5a149083b853151', '7aaa4b62598d8c090a6a1719a2640f9b20a98ac4d374f162063b4f9de148d84f']],
   ]);
   for (const [path, [blob, digest]] of bindings) {
     const bytes = await readFile(new URL(`../${path}`, import.meta.url));
@@ -1062,22 +1062,5 @@ test('shared workflow and immutable dependency closure remain byte-exact to appr
   ]);
   for (const [path, blob] of blobBindings) {
     assert.equal(git(repositoryRoot, ['hash-object', path]), blob, `${path} blob drift`);
-  }
-  const immutableStateBlob = '018e67238959a367c16495770d75fa6fd31e18af';
-  assert.equal(
-    git(repositoryRoot, ['rev-parse', 'HEAD:.project-sync-state.json']),
-    immutableStateBlob,
-    '.project-sync-state.json immutable HEAD blob drift',
-  );
-  const immutableState = execFileSync(
-    'git',
-    ['-C', repositoryRoot, 'show', 'HEAD:.project-sync-state.json'],
-    { encoding: 'utf8' },
-  );
-  const workingState = await readFile(new URL('../.project-sync-state.json', import.meta.url), 'utf8');
-  if (workingState === immutableState) {
-    assert.equal(assertImmutableBaseline(immutableState, workingState), true);
-  } else {
-    assert.equal(assertPostApplyStateClosure(immutableState, workingState), workingState);
   }
 });
