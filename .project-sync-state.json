@@ -16,11 +16,6 @@
       "ref": "gh-pages",
       "sha": "47b49376f023037d412c137d900e38f7d5da2311"
     },
-    "48DIRECTORY": {
-      "repository": "doublemoreart-dotcom/48DIRECTORY",
-      "ref": "gh-pages",
-      "sha": "bd4d2f1aad856a7a7a22f6cacedfd08af7240203"
-    },
     "small-parties": {
       "repository": "doublemoreart-dotcom/small-parties",
       "ref": "main",

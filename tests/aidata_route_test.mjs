@@ -9,7 +9,6 @@ const aidataPagePath = new URL('../aidata/index.html', import.meta.url);
 const aidataRootPath = new URL('../aidata/', import.meta.url);
 const sporttechPagePath = new URL('../sporttech/index.html', import.meta.url);
 const sporttechRootPath = new URL('../sporttech/', import.meta.url);
-const directoryPagePath = new URL('../48DIRECTORY/index.html', import.meta.url);
 const directoryRootPath = new URL('../48DIRECTORY/', import.meta.url);
 const smallPartiesPagePath = new URL('../small-parties/index.html', import.meta.url);
 const smallPartiesRootPath = new URL('../small-parties/', import.meta.url);
@@ -146,17 +145,14 @@ test('sporttech route publishes its static page and local assets', async () => {
   }
 });
 
-test('48DIRECTORY route publishes its static page and local assets', async () => {
-  const html = await readFile(directoryPagePath, 'utf8');
-  assert.match(html, /<title>48 DIRECTORY \(Beta\)<\/title>/);
-  assert.match(html, /id="members"/);
-  assert.match(html, /id="ranking"/);
-
-  const paths = [...html.matchAll(/["']((?:\.\/)?assets\/[^"']+)["']/g)].map(match => match[1]);
-  assert.ok(paths.length >= 100, `expected 48 DIRECTORY local asset references, got ${paths.length}`);
-  for (const path of new Set(paths)) {
-    assert.equal(existsSync(new URL(path, directoryRootPath)), true, `${path} should load below /48DIRECTORY/`);
-  }
+test('48DIRECTORY stays unpublished and out of the project sync', async () => {
+  const [sources, state, syncScript] = await Promise.all([
+    readFile(new URL('../config/project-sources.json', import.meta.url), 'utf8'),
+    readFile(new URL('../.project-sync-state.json', import.meta.url), 'utf8'),
+    readFile(syncProjectsPath, 'utf8'),
+  ]);
+  assert.equal(existsSync(directoryRootPath), false, '/48DIRECTORY/ should not be published');
+  for (const content of [sources, state, syncScript]) assert.doesNotMatch(content, /48directory/i);
 });
 
 test('tptrees route publishes every public page and data dependency', async () => {

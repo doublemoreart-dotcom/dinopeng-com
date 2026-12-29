@@ -59,7 +59,6 @@ https://dinopeng.com/aidata/
 - AI Data：https://github.com/doublemoreart-dotcom/aidata
 - TP Trees：https://github.com/doublemoreart-dotcom/tptrees
 - SportTech：https://github.com/doublemoreart-dotcom/sporttech
-- 48 DIRECTORY：https://github.com/doublemoreart-dotcom/48DIRECTORY
 - Small Parties：https://github.com/doublemoreart-dotcom/small-parties
 - Taiwan Food Safety：https://github.com/doublemoreart-dotcom/taiwan-food-safety
 - MAE：https://github.com/doublemoreart-dotcom/mae
